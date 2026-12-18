@@ -41,7 +41,25 @@
   .subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
   .subtabs button { font:inherit; font-size:13px; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; }
   .subtabs button[aria-selected="true"] { border-color:currentColor; font-weight:700; }
-  #tournament .msg { border-left-color:var(--win); align-items:baseline; flex-wrap:wrap; }
+  #tournament .msg { border-left-color:var(--win); align-items:center; flex-wrap:nowrap; padding:6px 8px; font-size:13px; }
+  #tournament .msg.skip { flex-wrap:wrap; }
+  #tournament .msg time { flex:none; font-size:12px; }
+  #tournament .msg a.logbtn, #tournament .msg .clan { flex:none; }
+  #tournament .pl { display:flex; align-items:center; min-width:0; flex:1 1 0; }
+  #tournament .pl .cicon { flex:none; margin-right:4px; }
+  #tournament .nk { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  #tournament table { table-layout:fixed; }
+  #tournament th, #tournament td { padding:5px 3px; white-space:nowrap; }
+  #tournament th:nth-child(1) { width:24px; }
+  #tournament th:nth-child(n+3):nth-child(-n+6) { width:24px; }
+  #tournament th:nth-child(7) { width:34px; }
+  #tournament th:nth-child(8) { width:84px; }
+  #tournament td.name { overflow:hidden; text-overflow:ellipsis; }
+  #tournament td.name .cicon { margin-right:4px; }
+  #tournament td.name .nk { display:inline-block; max-width:calc(100% - 24px); vertical-align:bottom; }
+  .subtabs.people { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .subtabs.people button { flex:none; white-space:nowrap; }
+  @media (max-width:480px) { #tournament .ptxt { display:none; } #tournament .bar { margin:0; width:44px; } #tournament th:nth-child(8) { width:54px; } #tournament { padding-left:8px; padding-right:8px; } }
   #tournament .msg.draw-row { border-left-color:var(--muted); }
   #tournament .msg.skip { border-left-color:var(--loss); opacity:.8; }
   [hidden] { display:none !important; }
@@ -98,12 +116,12 @@ function clanIcon(season, nick) {
 
 function tourMatchRow(m, reason, season) {
   const row = el('div', 'msg' + (reason ? ' skip' : m.win === 0 ? ' draw-row' : ''));
-  const name = (nick, side) => { const n = el('span', m.win === 0 ? 'draw' : m.win === side ? 'win' : 'lose'); n.append(clanIcon(season, nick), nick); return n; };
+  const name = (nick, side) => { const n = el('span', 'pl ' + (m.win === 0 ? 'draw' : m.win === side ? 'win' : 'lose')); n.append(clanIcon(season, nick), el('span', 'nk', nick)); return n; };
   const link = el('a', 'logbtn', 'log'); link.href = BATTLELOG + m.uuid; link.target = '_blank'; link.rel = 'noopener';
   row.append(el('time', '', m.at.slice(5).split(' ').map((v, i) => i ? v : v.split('-').reverse().join('.')).join(' ')),
     link, name(m.p1, 1), el('span', 'clan', m.win === 0 ? 'draw' : 'vs'), name(m.p2, 2));
   if (reason) row.append(el('span', 'clan', '· ' + REASON[reason]));
-  row.style.gap = '8px';
+  row.style.gap = '6px';
   return row;
 }
 
@@ -136,13 +154,13 @@ function drawTournament(root) {
   out.push(el('h3', '', `Standings · ${counted.length} duel(s) counted`));
   const table = el('table');
   const thead = el('tr');
-  for (const [t, cls] of [['#'], ['Player', 'name'], ['P'], ['W'], ['D'], ['L'], ['Pts'], [`Progress to ${season.target}`]]) thead.append(Object.assign(el('th', cls || '', t)));
+  for (const [t, cls] of [['#'], ['Player', 'name'], ['P'], ['W'], ['D'], ['L'], ['Pts'], ['Goal']]) thead.append(Object.assign(el('th', cls || '', t)));
   table.append(thead);
   const addRow = (r, i) => {
     const tr = el('tr');
-    const name = el('td', 'name'); name.append(clanIcon(season, r.nick), el('span', '', r.nick));
+    const name = el('td', 'name'); name.append(clanIcon(season, r.nick), el('span', 'nk', r.nick));
     const prog = el('td'); const bar = el('span', 'bar'); const fill = el('i'); fill.style.width = Math.min(100, r.played / season.target * 100) + '%'; bar.append(fill);
-    prog.append(bar, `${r.played}/${season.target}`);
+    prog.append(bar, el('span', 'ptxt', `${r.played}/${season.target}`));
     tr.append(el('td', '', i == null ? '–' : String(i + 1)), name, el('td', '', r.played), el('td', '', r.w), el('td', '', r.d), el('td', '', r.l), el('td', 'pts', r.pts), prog);
     table.append(tr);
   };
@@ -151,8 +169,8 @@ function drawTournament(root) {
   for (let i = active.length; i < 20; i++) {
     const tr = el('tr', 'tba'), name = el('td', 'name');
     const img = el('img', 'cicon'); img.alt = ''; if (emblems.length) img.src = emblems[i % emblems.length]; else img.style.visibility = 'hidden';
-    name.append(img, 'TBA');
-    const prog = el('td'); const bar = el('span', 'bar'), fill = el('i'); fill.style.width = '0'; bar.append(fill); prog.append(bar, `0/${season.target}`);
+    name.append(img, el('span', 'nk', 'TBA'));
+    const prog = el('td'); const bar = el('span', 'bar'), fill = el('i'); fill.style.width = '0'; bar.append(fill); prog.append(bar, el('span', 'ptxt', `0/${season.target}`));
     tr.append(el('td', '', String(i + 1)), name, el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', 'pts', '–'), prog);
     table.append(tr);
   }
@@ -162,7 +180,7 @@ function drawTournament(root) {
     const d = el('details'); d.append(el('summary', '', `No duels yet (${idle.length})`));
     const t2 = el('table');
     d.append(t2);
-    t2.append(...idle.map(r => { const tr = el('tr'); const n = el('td', 'name'); n.append(clanIcon(season, r.nick), el('span', '', r.nick)); tr.append(n); return tr; }));
+    t2.append(...idle.map(r => { const tr = el('tr'); const n = el('td', 'name'); n.append(clanIcon(season, r.nick), el('span', 'nk', r.nick)); tr.append(n); return tr; }));
     out.push(d);
   }
 
@@ -170,7 +188,7 @@ function drawTournament(root) {
   const games = new Map();
   for (const m of [...counted, ...skipped]) for (const n of [m.p1, m.p2]) games.set(n, (games.get(n) || 0) + 1);
   if (tourPlayer && !games.has(tourPlayer)) tourPlayer = null;
-  const people = el('div', 'subtabs');
+  const people = el('div', 'subtabs people');
   const chip = (nick, label) => {
     const b = el('button');
     if (nick) b.append(clanIcon(season, nick));
