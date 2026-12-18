@@ -1,16 +1,25 @@
 window.darkagesTournament = {
- "updated": "2026-12-18 13:34",
+ "updated": "2026-12-18 15:18",
  "seasons": [
   {
    "id": "lvl10-test",
    "name": "Lvl 10. Test Season",
    "alliance": "СОЮЗ СВОБОДЫ",
-  "allianceEn": "Freedom Union",
+   "allianceEn": "Freedom Union",
    "level": 10,
    "start": "2026-12-18 00:00",
    "end": null,
-   "rules": ["Respect your allies", "Don't cheat", "Complete 20 duels", "Runes + Elixirs","Castles", "HP: <450", "Win: +3 pts", "Draw/Loss: +1 pts"],
-  "target": 20,
+   "rules": [
+    "Respect your allies",
+    "Don't cheat",
+    "Complete 20 duels",
+    "Runes + Elixirs",
+    "Castles",
+    "HP: <450",
+    "Win: +3 pts",
+    "Draw/Loss: +1 pts"
+   ],
+   "target": 20,
    "sameClan": true,
    "maxPerPair": 2,
    "points": {
@@ -372,6 +381,20 @@ window.darkagesTournament = {
      "uuid": "c4841c0f-0f70-423c-ae6a-1ffae348e5d3",
      "at": "2026-12-18 12:45",
      "p1": "Methos",
+     "p2": "000Kwaka000",
+     "win": 1
+    },
+    {
+     "uuid": "76d4c8c7-e9f4-4552-bd08-5d7c711a8889",
+     "at": "2026-12-18 14:46",
+     "p1": "Methos",
+     "p2": "Sergiu",
+     "win": 1
+    },
+    {
+     "uuid": "1a34c38f-4d77-4b97-b225-3f24faf00396",
+     "at": "2026-12-18 15:09",
+     "p1": "Sergiu",
      "p2": "000Kwaka000",
      "win": 1
     }
