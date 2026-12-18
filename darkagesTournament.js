@@ -9,7 +9,7 @@ window.darkagesTournament = {
    "level": 10,
    "start": "2026-12-18 00:00",
    "end": null,
-   "rules": ["Respect your allies", "Don't cheat", "Complete 20 duels", "Runes + Elixirs + Castles", "HP: <450", "Win: +3 pts", "Draw/Loss: +1 pts"],
+   "rules": ["Respect your allies", "Don't cheat", "Complete 20 duels", "Runes + Elixirs","Castles", "HP: <450", "Win: +3 pts", "Draw/Loss: +1 pts"],
   "target": 20,
    "sameClan": true,
    "maxPerPair": 2,
