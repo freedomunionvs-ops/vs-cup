@@ -37,7 +37,7 @@
   #tournament a { color:inherit; }
   #tournament a.logbtn { text-decoration:none; font-size:12px; padding:1px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
   #tournament a.logbtn:hover { border-color:currentColor; }
-  #tournament .cicon { width:18px; height:18px; object-fit:contain; vertical-align:-4px; margin-right:6px; }
+  #tournament .cicon { width:28px; height:28px; object-fit:contain; image-rendering:pixelated; vertical-align:middle; margin-right:6px; }  /* source emblems are 14x14: x2 keeps them sharp */
   .subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
   .subtabs button { font:inherit; font-size:13px; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; }
   .subtabs button[aria-selected="true"] { border-color:currentColor; font-weight:700; }
@@ -56,9 +56,9 @@
   #tournament th:nth-child(8) { width:84px; }
   #tournament td.name { overflow:hidden; text-overflow:ellipsis; }
   #tournament td.name .cicon { margin-right:4px; }
-  #tournament td.name .nk { display:inline-block; max-width:calc(100% - 24px); vertical-align:bottom; }
+  #tournament td.name .nk { display:inline-block; max-width:calc(100% - 34px); vertical-align:bottom; }
   .subtabs.people button { flex:none; white-space:nowrap; }
-  @media (max-width:480px) { #tournament .ptxt { display:none; } #tournament .bar { margin:0; width:44px; } #tournament th:nth-child(8) { width:54px; } #tournament { padding-left:8px; padding-right:8px; } }
+  @media (max-width:480px) { #tournament .ptxt { display:block; font-size:11px; line-height:1.2; } #tournament .bar { display:block; margin:2px 0 0; width:100%; height:4px; } #tournament th:nth-child(8) { width:50px; } #tournament { padding-left:8px; padding-right:8px; } }
   #tournament .msg.draw-row { border-left-color:var(--muted); }
   #tournament .msg.skip { border-left-color:var(--loss); opacity:.8; }
   [hidden] { display:none !important; }
@@ -159,7 +159,7 @@ function drawTournament(root) {
     const tr = el('tr');
     const name = el('td', 'name'); name.append(clanIcon(season, r.nick), el('span', 'nk', r.nick));
     const prog = el('td'); const bar = el('span', 'bar'); const fill = el('i'); fill.style.width = Math.min(100, r.played / season.target * 100) + '%'; bar.append(fill);
-    prog.append(bar, el('span', 'ptxt', `${r.played}/${season.target}`));
+    prog.append(el('span', 'ptxt', `${r.played}/${season.target}`), bar);
     tr.append(el('td', '', i == null ? '–' : String(i + 1)), name, el('td', '', r.played), el('td', '', r.w), el('td', '', r.d), el('td', '', r.l), el('td', 'pts', r.pts), prog);
     table.append(tr);
   };
@@ -169,7 +169,7 @@ function drawTournament(root) {
     const tr = el('tr', 'tba'), name = el('td', 'name');
     const img = el('img', 'cicon'); img.alt = ''; if (emblems.length) img.src = emblems[i % emblems.length]; else img.style.visibility = 'hidden';
     name.append(img, el('span', 'nk', 'TBA'));
-    const prog = el('td'); const bar = el('span', 'bar'), fill = el('i'); fill.style.width = '0'; bar.append(fill); prog.append(bar, el('span', 'ptxt', `0/${season.target}`));
+    const prog = el('td'); const bar = el('span', 'bar'), fill = el('i'); fill.style.width = '0'; bar.append(fill); prog.append(el('span', 'ptxt', `0/${season.target}`), bar);
     tr.append(el('td', '', String(i + 1)), name, el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', 'pts', '–'), prog);
     table.append(tr);
   }
