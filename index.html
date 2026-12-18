@@ -158,7 +158,7 @@ function drawTournament(root) {
   const tipBox = el('p', 'note tip', DEFAULT_TIP);
   const HEADS = [
     ['#', '', 'Place in the standings: most points first, then most wins.'],
-    ['Player', 'name', 'Player. The emblem is the clan.'],
+    ['Player', 'name', null],
     ['F', '', 'Fights: how many counted duels the player has fought.'],
     ['W', '', `Wins: each gives ${season.points.win} pts.`],
     ['D', '', `Draws: each gives ${season.points.draw} pt.`],
@@ -168,7 +168,9 @@ function drawTournament(root) {
   ];
   let tipFor = null;
   for (const [label, cls, help] of HEADS) {
-    const th = el('th', (cls ? cls + ' ' : '') + 'hint', label); th.title = help;
+    const th = el('th', (cls ? cls + ' ' : '') + (help ? 'hint' : ''), label);
+    if (!help) { thead.append(th); continue; }   // Player has no help text
+    th.title = help;
     th.onclick = () => { tipFor = tipFor === label ? null : label; tipBox.textContent = tipFor ? `${label} — ${help}` : DEFAULT_TIP; };
     thead.append(th);
   }
