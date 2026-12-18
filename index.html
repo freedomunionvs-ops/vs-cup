@@ -37,7 +37,7 @@
   #tournament a { color:inherit; }
   #tournament a.logbtn { text-decoration:none; font-size:12px; padding:1px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
   #tournament a.logbtn:hover { border-color:currentColor; }
-  #tournament .cicon { width:28px; height:28px; object-fit:contain; image-rendering:pixelated; vertical-align:middle; margin-right:6px; }  /* source emblems are 14x14: x2 keeps them sharp */
+  #tournament .cicon { width:14px; height:14px; image-rendering:pixelated; vertical-align:middle; margin-right:5px; }  /* original size of the game emblems */
   .subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
   .subtabs button { font:inherit; font-size:13px; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; }
   .subtabs button[aria-selected="true"] { border-color:currentColor; font-weight:700; }
@@ -56,7 +56,7 @@
   #tournament th:nth-child(8) { width:84px; }
   #tournament td.name { overflow:hidden; text-overflow:ellipsis; }
   #tournament td.name .cicon { margin-right:4px; }
-  #tournament td.name .nk { display:inline-block; max-width:calc(100% - 34px); vertical-align:bottom; }
+  #tournament td.name .nk { display:inline-block; max-width:calc(100% - 20px); vertical-align:bottom; }
   .subtabs.people button { flex:none; white-space:nowrap; }
   @media (max-width:480px) { #tournament .ptxt { display:block; font-size:11px; line-height:1.2; } #tournament .bar { display:block; margin:2px 0 0; width:100%; height:4px; } #tournament th:nth-child(8) { width:50px; } #tournament { padding-left:8px; padding-right:8px; } }
   #tournament .msg.draw-row { border-left-color:var(--muted); }
