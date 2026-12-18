@@ -22,6 +22,7 @@
   #tournament select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }
   #tournament table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   #tournament th, #tournament td { padding:6px 8px; text-align:center; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  #tournament th.hint { cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
   #tournament th { font-size:12px; color:var(--muted); font-weight:600; }
   #tournament td.name, #tournament th.name { text-align:left; }
   #tournament td.pts { font-weight:700; }
@@ -152,7 +153,25 @@ function drawTournament(root) {
   out.push(el('h3', '', `Standings · ${counted.length} duel(s) counted`));
   const table = el('table');
   const thead = el('tr');
-  for (const [t, cls] of [['#'], ['Player', 'name'], ['P'], ['W'], ['D'], ['L'], ['Pts'], ['Goal']]) thead.append(Object.assign(el('th', cls || '', t)));
+  // Column help: tap/click a header to read what it means (title is only for mouse hover; phones have no hover).
+  const DEFAULT_TIP = 'Tap a column title to see what it means.';
+  const tipBox = el('p', 'note tip', DEFAULT_TIP);
+  const HEADS = [
+    ['#', '', 'Place in the standings: most points first, then most wins.'],
+    ['Player', 'name', 'Player. The emblem is the clan.'],
+    ['F', '', 'Fights: how many counted duels the player has fought.'],
+    ['W', '', `Wins: each gives ${season.points.win} pts.`],
+    ['D', '', `Draws: each gives ${season.points.draw} pt.`],
+    ['L', '', `Losses: each gives ${season.points.loss} pt.`],
+    ['Pts', '', 'Points: wins, draws and losses added up.'],
+    ['Goal', '', `Progress to the goal of ${season.target} duels (fights / ${season.target}).`],
+  ];
+  let tipFor = null;
+  for (const [label, cls, help] of HEADS) {
+    const th = el('th', (cls ? cls + ' ' : '') + 'hint', label); th.title = help;
+    th.onclick = () => { tipFor = tipFor === label ? null : label; tipBox.textContent = tipFor ? `${label} — ${help}` : DEFAULT_TIP; };
+    thead.append(th);
+  }
   table.append(thead);
   const addRow = (r, i) => {
     const tr = el('tr');
@@ -173,7 +192,7 @@ function drawTournament(root) {
     tr.append(el('td', '', String(i + 1)), name, el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', 'pts', '–'), prog);
     table.append(tr);
   }
-  out.push(table);
+  out.push(tipBox, table);
 
   if (idle.length) {
     const d = el('details'); d.append(el('summary', '', `No duels yet (${idle.length})`));
