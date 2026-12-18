@@ -1,5 +1,5 @@
 window.darkagesTournament = {
- "updated": "2026-12-18 15:18",
+ "updated": "2026-12-18 19:20",
  "seasons": [
   {
    "id": "lvl10-test",
@@ -15,11 +15,12 @@ window.darkagesTournament = {
     "Complete 20 duels",
     "Runes + Elixirs",
     "Castles",
-    "HP: <450",
+    "Max HP = 450",
     "Win: +3 pts",
     "Draw/Loss: +1 pts"
    ],
-   "target": 20,
+   "slots": 15,
+  "target": 20,
    "sameClan": true,
    "maxPerPair": 2,
    "points": {
@@ -397,6 +398,20 @@ window.darkagesTournament = {
      "p1": "Sergiu",
      "p2": "000Kwaka000",
      "win": 1
+    },
+    {
+     "uuid": "25d152eb-a635-4e9f-9004-be31fe75fa0e",
+     "at": "2026-12-18 16:58",
+     "p1": "Valaryn",
+     "p2": "Чиназес Сюда",
+     "win": 1
+    },
+    {
+     "uuid": "c175953b-293a-4a0d-9ddb-e713542b15ec",
+     "at": "2026-12-18 18:58",
+     "p1": "Methos",
+     "p2": "Valaryn",
+     "win": 2
     }
    ],
    "clans": {
