@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Freedom Union Tournament</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f4ef; --card:#fff; --fg:#1f2328; --muted:#656d76; --line:#e3e0d8; --win:#1a7f37; --loss:#cf222e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --card:#161b22; --fg:#e6edf3; --muted:#8d96a0; --line:#30363d; --win:#3fb950; --loss:#f85149; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .msg { display:flex; gap:10px; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--win); border-radius:8px; padding:8px 12px; margin-bottom:6px; }
+  .msg.loss { border-left-color:var(--loss); }
+  .msg time { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .empty { color:var(--muted); }
+  details { margin:10px 0; }
+  summary { font-size:15px; font-weight:700; padding:8px 0; cursor:pointer; }
+  #tournament { max-width:760px; margin:0 auto; padding:0 12px 40px; }
+  #tournament h3 { margin:18px 0 6px; font-size:15px; }
+  #tournament .note { color:var(--muted); font-size:13px; margin:4px 0; }
+  #tournament select { font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); }
+  #tournament table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  #tournament th, #tournament td { padding:6px 8px; text-align:center; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+  #tournament th { font-size:12px; color:var(--muted); font-weight:600; }
+  #tournament td.name, #tournament th.name { text-align:left; }
+  #tournament td.pts { font-weight:700; }
+  #tournament .clan { color:var(--muted); font-size:12px; }
+  #tournament .bar { display:inline-block; width:54px; height:6px; background:var(--line); border-radius:3px; vertical-align:middle; margin-right:6px; overflow:hidden; }
+  #tournament .bar i { display:block; height:100%; background:var(--win); }
+  #tournament .win { color:var(--win); font-weight:700; }
+  #tournament .lose { color:var(--muted); }
+  #tournament .draw { font-weight:700; }
+  #tournament .rules .cols { display:grid; grid-template-columns:1fr 1fr; column-gap:16px; }
+  #tournament tr.tba td { opacity:.5; }
+  #tournament .rules { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:6px 0; line-height:1.6; }
+  #tournament a { color:inherit; }
+  #tournament a.logbtn { text-decoration:none; font-size:12px; padding:1px 9px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
+  #tournament a.logbtn:hover { border-color:currentColor; }
+  #tournament .cicon { width:18px; height:18px; object-fit:contain; vertical-align:-4px; margin-right:6px; }
+  .subtabs { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 8px; }
+  .subtabs button { font:inherit; font-size:13px; padding:4px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--fg); cursor:pointer; }
+  .subtabs button[aria-selected="true"] { border-color:currentColor; font-weight:700; }
+  #tournament .msg { border-left-color:var(--win); align-items:baseline; flex-wrap:wrap; }
+  #tournament .msg.draw-row { border-left-color:var(--muted); }
+  #tournament .msg.skip { border-left-color:var(--loss); opacity:.8; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div id="tournament" style="padding-top:12px"></div>
+<script>
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+let tournament = { seasons: [] };
+let tourSeasonId = null;
+try { tourSeasonId = localStorage.getItem('darkagesTourSeason'); } catch {}
+
+const BATTLELOG = 'https://vsmuta.com/battlelog/';
+const REASON = { before: 'before season start', after: 'after season end', clan: 'same clan (no experience)', pair: 'pair limit exceeded' };
+let tourPlayer = null;   // sub-tab in the Duels list: null = all players
+
+function tourEvaluate(season) {
+  const clan = new Map(season.players.map(p => [p.nick, p.clan]));
+  const pairCount = new Map();
+  const counted = [], skipped = [];
+  for (const m of [...season.matches].sort((a, b) => a.at.localeCompare(b.at))) {
+    const pair = [m.p1, m.p2].sort().join('|');
+    let why = null;
+    if (m.at < season.start) why = 'before';
+    else if (season.end && m.at > season.end) why = 'after';
+    else if (season.sameClan === false && clan.get(m.p1) === clan.get(m.p2)) why = 'clan';
+    else if ((pairCount.get(pair) || 0) >= season.maxPerPair) why = 'pair';
+    if (why) { skipped.push({ ...m, why }); continue; }
+    pairCount.set(pair, (pairCount.get(pair) || 0) + 1);
+    counted.push(m);
+  }
+  const table = new Map(season.players.map(p => [p.nick, { nick: p.nick, clan: p.clan, played: 0, w: 0, d: 0, l: 0, pts: 0 }]));
+  const give = (nick, kind) => {
+    const r = table.get(nick); if (!r) return;
+    r.played++; r[kind]++; r.pts += season.points[{ w: 'win', d: 'draw', l: 'loss' }[kind]];
+  };
+  for (const m of counted) {
+    if (m.win === 1) { give(m.p1, 'w'); give(m.p2, 'l'); }
+    else if (m.win === 2) { give(m.p2, 'w'); give(m.p1, 'l'); }
+    else { give(m.p1, 'd'); give(m.p2, 'd'); }
+  }
+  const rows = [...table.values()].sort((a, b) => b.pts - a.pts || b.w - a.w || a.played - b.played || a.nick.localeCompare(b.nick));
+  return { counted, skipped, rows };
+}
+
+function clanIcon(season, nick) {
+  const p = season.players.find(x => x.nick === nick), src = p && season.clans && season.clans[p.clan];
+  const img = el('img', 'cicon'); img.alt = ''; img.loading = 'lazy'; img.title = p ? p.clan : '';
+  if (src) img.src = src; else img.style.visibility = 'hidden';
+  return img;
+}
+
+function tourMatchRow(m, reason, season) {
+  const row = el('div', 'msg' + (reason ? ' skip' : m.win === 0 ? ' draw-row' : ''));
+  const name = (nick, side) => { const n = el('span', m.win === 0 ? 'draw' : m.win === side ? 'win' : 'lose'); n.append(clanIcon(season, nick), nick); return n; };
+  const link = el('a', 'logbtn', 'log'); link.href = BATTLELOG + m.uuid; link.target = '_blank'; link.rel = 'noopener';
+  row.append(el('time', '', m.at.slice(5).split(' ').map((v, i) => i ? v : v.split('-').reverse().join('.')).join(' ')),
+    link, name(m.p1, 1), el('span', 'clan', m.win === 0 ? 'draw' : 'vs'), name(m.p2, 2));
+  if (reason) row.append(el('span', 'clan', '· ' + REASON[reason]));
+  row.style.gap = '8px';
+  return row;
+}
+
+function drawTournament(root) {
+  const seasons = tournament.seasons || [];
+  if (!seasons.length) { root.replaceChildren(el('p', 'empty', 'No data yet.')); return; }
+  const season = seasons.find(s => s.id === tourSeasonId) || seasons[seasons.length - 1];
+  const { counted, skipped, rows } = tourEvaluate(season);
+  const out = [];
+
+  const sub = el('div', 'subtabs');
+  for (const s of seasons) {
+    const b = el('button', '', s.name);
+    b.setAttribute('aria-selected', String(s.id === season.id));
+    b.onclick = () => { tourSeasonId = s.id; tourPlayer = null; try { localStorage.setItem('darkagesTourSeason', tourSeasonId); } catch {} drawTournament(root); };
+    sub.append(b);
+  }
+  out.push(sub);
+  out.push(el('p', 'note', `${season.allianceEn || season.alliance}, level ${season.level} · ${season.players.length} players`));
+  const pts = season.points;
+  if (season.rules && season.rules.length) {
+    const box = el('div', 'rules'), cols = el('div', 'cols'); box.append(el('b', '', 'Rules:'), cols);
+    for (const r of season.rules) cols.append(el('div', '', '✅ ' + r));
+    out.push(box);
+  }
+  out.push(el('p', 'note', `Start ${season.start}${season.end ? `, end ${season.end}` : ''}. ` +
+    `The same pair counts at most ${season.maxPerPair} time(s); ${season.sameClan === false ? 'duels inside one clan do not count' : 'duels between clanmates count'}. Updated: ${tournament.updated || '—'}.`));
+
+  const active = rows.filter(r => r.played > 0), idle = rows.filter(r => !r.played);
+  out.push(el('h3', '', `Standings · ${counted.length} duel(s) counted`));
+  const table = el('table');
+  const thead = el('tr');
+  for (const [t, cls] of [['#'], ['Player', 'name'], ['P'], ['W'], ['D'], ['L'], ['Pts'], [`Progress to ${season.target}`]]) thead.append(Object.assign(el('th', cls || '', t)));
+  table.append(thead);
+  const addRow = (r, i) => {
+    const tr = el('tr');
+    const name = el('td', 'name'); name.append(clanIcon(season, r.nick), el('span', '', r.nick));
+    const prog = el('td'); const bar = el('span', 'bar'); const fill = el('i'); fill.style.width = Math.min(100, r.played / season.target * 100) + '%'; bar.append(fill);
+    prog.append(bar, `${r.played}/${season.target}`);
+    tr.append(el('td', '', i == null ? '–' : String(i + 1)), name, el('td', '', r.played), el('td', '', r.w), el('td', '', r.d), el('td', '', r.l), el('td', 'pts', r.pts), prog);
+    table.append(tr);
+  };
+  active.forEach(addRow);
+  const emblems = Object.values(season.clans || {});
+  for (let i = active.length; i < 20; i++) {
+    const tr = el('tr', 'tba'), name = el('td', 'name');
+    const img = el('img', 'cicon'); img.alt = ''; if (emblems.length) img.src = emblems[i % emblems.length]; else img.style.visibility = 'hidden';
+    name.append(img, 'TBA');
+    const prog = el('td'); const bar = el('span', 'bar'), fill = el('i'); fill.style.width = '0'; bar.append(fill); prog.append(bar, `0/${season.target}`);
+    tr.append(el('td', '', String(i + 1)), name, el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', '', '–'), el('td', 'pts', '–'), prog);
+    table.append(tr);
+  }
+  out.push(table);
+
+  if (idle.length) {
+    const d = el('details'); d.append(el('summary', '', `No duels yet (${idle.length})`));
+    const t2 = el('table');
+    d.append(t2);
+    t2.append(...idle.map(r => { const tr = el('tr'); const n = el('td', 'name'); n.append(clanIcon(season, r.nick), el('span', '', r.nick)); tr.append(n); return tr; }));
+    out.push(d);
+  }
+
+  out.push(el('h3', '', 'Duels'));
+  const games = new Map();
+  for (const m of [...counted, ...skipped]) for (const n of [m.p1, m.p2]) games.set(n, (games.get(n) || 0) + 1);
+  if (tourPlayer && !games.has(tourPlayer)) tourPlayer = null;
+  const people = el('div', 'subtabs');
+  const chip = (nick, label) => {
+    const b = el('button');
+    if (nick) b.append(clanIcon(season, nick));
+    b.append(label);
+    b.setAttribute('aria-selected', String(nick === tourPlayer));
+    b.onclick = () => { tourPlayer = nick; drawTournament(root); };
+    people.append(b);
+  };
+  chip(null, `All (${counted.length})`);
+  [...games].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).forEach(([nick, n]) => chip(nick, `${nick} (${n})`));
+  out.push(people);
+  const mine = m => !tourPlayer || m.p1 === tourPlayer || m.p2 === tourPlayer;
+  if (tourPlayer) {
+    const r = rows.find(x => x.nick === tourPlayer);
+    if (r) out.push(el('p', 'note', `${tourPlayer}: ${r.played} played · ${r.w} W · ${r.d} D · ${r.l} L · ${r.pts} pts`));
+  }
+  const list = [...counted].reverse().filter(mine).map(m => tourMatchRow(m, null, season));
+  out.push(...(list.length ? list : [el('p', 'empty', 'Nothing here yet.')]));
+
+  const skippedMine = skipped.filter(mine);
+  if (skippedMine.length) {
+    const d = el('details'); d.append(el('summary', '', `Not counted (${skippedMine.length})`));
+    d.append(...[...skippedMine].reverse().map(m => tourMatchRow(m, m.why, season)));
+    out.push(d);
+  }
+  root.replaceChildren(...out);
+}
+
+// ---- Telegram Mini App glue ----
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready(); tg.expand();
+  const t = tg.themeParams || {}, root = document.documentElement.style;
+  if (t.bg_color) root.setProperty('--bg', t.bg_color);
+  if (t.secondary_bg_color) root.setProperty('--card', t.secondary_bg_color);
+  if (t.text_color) root.setProperty('--fg', t.text_color);
+  if (t.hint_color) root.setProperty('--muted', t.hint_color);
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[target="_blank"]');
+    if (a && tg.openLink) { e.preventDefault(); tg.openLink(a.href); }
+  });
+}
+
+// ---- data ----
+const loadScript = src => new Promise(done => {
+  const s = document.createElement('script');
+  s.src = src + '?t=' + Date.now();
+  s.onload = s.onerror = () => { s.remove(); done(); };
+  document.body.append(s);
+});
+let shown = '';
+async function load() {
+  window.darkagesTournament = { seasons: [] };
+  await loadScript('darkagesTournament.js');
+  tournament = window.darkagesTournament;
+  const state = (tournament.updated || '') + '|' + (tournament.seasons || []).reduce((n, s) => n + s.matches.length + s.players.length, 0);
+  if (state !== shown) { shown = state; drawTournament(document.getElementById('tournament')); }
+}
+load();
+setInterval(load, 60000);
+</script>
+</body>
+</html>
