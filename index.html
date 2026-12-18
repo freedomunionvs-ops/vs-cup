@@ -146,8 +146,7 @@ function drawTournament(root) {
     for (const r of season.rules) cols.append(el('div', '', '✅ ' + r));
     out.push(box);
   }
-  out.push(el('p', 'note', `Start ${season.start}${season.end ? `, end ${season.end}` : ''}. ` +
-    `The same pair counts at most ${season.maxPerPair} time(s); ${season.sameClan === false ? 'duels inside one clan do not count' : 'duels between clanmates count'}. Updated: ${tournament.updated || '—'}.`));
+  out.push(el('p', 'note', `Updated: ${tournament.updated || '—'}`));
 
   const active = rows.filter(r => r.played > 0), idle = rows.filter(r => !r.played);
   out.push(el('h3', '', `Standings · ${counted.length} duel(s) counted`));
@@ -165,7 +164,8 @@ function drawTournament(root) {
   };
   active.forEach(addRow);
   const emblems = Object.values(season.clans || {});
-  for (let i = active.length; i < 20; i++) {
+  const slots = season.slots || 15;
+  for (let i = active.length; i < slots; i++) {
     const tr = el('tr', 'tba'), name = el('td', 'name');
     const img = el('img', 'cicon'); img.alt = ''; if (emblems.length) img.src = emblems[i % emblems.length]; else img.style.visibility = 'hidden';
     name.append(img, el('span', 'nk', 'TBA'));
